@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  config:
+    name: Compose validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate GitHub Actions
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: Validate Compose
+        run: docker compose config --quiet
+
+  quality:
+    name: Lint and types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.15.2"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
+      - run: uv run --no-sync ruff check
+      - run: uv run --no-sync ruff format --check
+      - run: uv run --no-sync ty check
+
+  tests:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.15.2"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - run: uv sync --locked
+      - name: Run unit tests with coverage
+        run: >-
+          uv run --no-sync pytest -q
+          --cov=src --cov-branch --cov-report=term --cov-report=xml:coverage.xml
+          --junitxml=test-results.xml --durations=10
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            test-results.xml
+          retention-days: 7
+
+  dependencies:
+    name: Dependency review
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: "3.15.2"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+      - name: Require an up-to-date lockfile
+        run: uv lock --check
+      - name: Review dependency changes on pull requests
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: moderate
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # Fetch the full history: a secret that was committed and then removed
+          # is still present in every clone; a shallow scan misses exactly the
+          # leak worth catching.
+          fetch-depth: 0
+      - name: Scan the history for secrets
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Report findings instead of silencing them: no GITLEAKS_CONFIG and no
+          # allowlist. A false positive belongs in .gitleaks.toml with a reason,
+          # not in a disabled check.
+          GITLEAKS_ENABLE_SUMMARY: true
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: false
+
+  production:
+    name: Production image
+    needs: config
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: prod
+          load: true
+          tags: counterparts-checker:ci
+          cache-from: type=gha,scope=counterparts-checker
+          cache-to: type=gha,mode=max,scope=counterparts-checker
+      - name: Compile-check the production source
+        run: docker run --rm --entrypoint python counterparts-checker:ci -m compileall -q src
+      - name: Check the CLI help entrypoint
+        run: docker run --rm --entrypoint python counterparts-checker:ci src/main.py --help
+      - name: Export tested image
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: docker save -o production-image.tar counterparts-checker:ci
+      - uses: actions/upload-artifact@v7
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: production-image
+          path: production-image.tar
+          retention-days: 1
+          compression-level: 0
+
+  required:
+    name: CI required
+    if: always()
+    needs: [config, quality, tests, dependencies, secrets, production]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Require every check to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"

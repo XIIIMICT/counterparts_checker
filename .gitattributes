@@ -1,0 +1,9 @@
+# Text is LF in the repository and in working copies on every OS. Prek hooks
+# (mixed-line-ending, fix-byte-order-marker) enforce the same on commit.
+* text=auto eol=lf
+
+*.xlsx binary
+*.xlsb binary
+*.xls binary
+*.docx binary
+*.zip binary

@@ -1,0 +1,9 @@
+services:
+  checker:
+    build:
+      context: .
+      target: prod
+    image: counterparts-checker:local
+    volumes:
+      - ./data:/app/data
+      - ./config.yaml:/app/config.yaml:ro

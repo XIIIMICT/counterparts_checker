@@ -1,0 +1,74 @@
+[project]
+name = "counterparts_checker"
+version = "0.1.0"
+requires-python = "==3.15.*"
+dependencies = [
+    "httpx2>=2.16.0",
+    "openpyxl>=3.1.5",
+    "python-calamine>=0.10.0",
+    "pandas>=3.1.1",
+    "py-yaml12>=0.2.0",
+    "tqdm>=4.70.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+    "ty>=0.0.113",
+]
+
+[tool.ruff]
+extend-exclude = []
+target-version = "py315"
+line-length = 120
+indent-width = 4
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+    "COM812",  # Ruff formatter may conflict with this rule
+    "CPY001",  # Copyright headers are not needed
+    "D100", "D101", "D102", "D103", "D104", "D105", "D106", "D107",  # Missing docstrings are ok
+    "D203",  # Conflicting with D211 which is preferred
+    "D212",  # Conflicting with D213 which is preferred
+    "E402",  # Sometimes module definitions not at top of the file is ok
+    "FBT001", "FBT002",  # Boolean positional args are ok
+    "FIX002",  # TODO markers are ok while the project is still taking shape
+    "INP001",  # Namespace packages are ok
+    "RET504",  # Assignments before return can improve code readability
+    "RUF001",  # Russian letters are ok
+    "TC002", "TC003",  # Imports used only in annotations can stay at top level
+    "T201",
+    "TD002", "TD003",  # TODO comments do not need author names or issue links
+    "TRY003",  # Have no desire to create custom exception classes when there are suitable default ones, lol
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = [
+    "ANN001", "ANN201", "ARG002", "ARG005", "PLR2004", "S101",
+    "S106",  # dummy tokens/secrets in fixtures are not real passwords
+]
+
+[tool.ruff.format]
+line-ending = "lf"
+docstring-code-format = true
+quote-style = "double"
+indent-style = "space"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+relative_files = true
+
+[tool.coverage.report]
+# Regression floor, not a target: CLI/data paths are exercised by the tests,
+# while the DaData HTTP boundary is deliberately stubbed.
+fail_under = 80
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:"]

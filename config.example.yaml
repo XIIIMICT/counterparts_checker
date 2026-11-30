@@ -1,0 +1,57 @@
+# Все настройки проекта. Скопируйте в config.yaml в корне проекта
+# (сам config.yaml в .gitignore и в git не попадает).
+
+# ─── Аккаунты DaData ────────────────────────────────────────────────────
+# Порядок — порядок попыток: при ответе 401/402/403 (неверный токен или
+# исчерпан лимит) прогон переключается на следующий аккаунт и повторяет
+# то же значение. name и secret необязательны.
+accounts:
+  - name: main
+    token: "your_dadata_token"
+    secret: "your_dadata_secret"
+  - name: backup
+    token: "another_token"
+    secret: "another_secret"
+
+# ─── Названия листов ────────────────────────────────────────────────────
+# Ключ — текущее (внутреннее) имя листа, значение — имя в итоговом файле.
+# Пустое значение (null или "") означает, что лист не нужен: он просто
+# не пишется. comparison пустым быть не может.
+sheets:
+  raw: raw
+  queries: queries
+  dadata: dadata
+  comparison: comparison
+
+# ─── Поля comparison ─────────────────────────────────────────────────────
+# Ключ — JSON-селектор поля ответа DaData (как на листе dadata, с префиксом
+# data.*), значение — имя колонки на листе comparison. Порядок колонок —
+# порядок ключей. Значения пишутся как обычный текст, без преобразований.
+# Служебные колонки (query_type, query_value, is_inn_valid, is_kpp_valid,
+# found_by_inn, found_by_ogrn, inn_ogrn_match, kpp_match) добавляются кодом
+# автоматически после этих полей и в fields задавать нельзя.
+# dadata_id — просто имя для data.hid, который возвращает DaData.
+fields:
+  data.name.short_with_opf: shortname
+  data.name.full_with_opf: fullname
+  data.inn: inn
+  data.ogrn: ogrn
+  data.kpp: kpp
+  data.kpp_largest: kpp_largest
+  data.branch_type: is_main
+  data.type: is_legal
+  data.opf.code: opf_code
+  data.okpo: okpo_code
+  data.okato: okato_code
+  data.oktmo: oktmo_code
+  data.okfs: okfs_code
+  data.hid: dadata_id
+  data.address.value: address
+  data.address.data.postal_code: postal_code
+  data.address.data.region_with_type: region
+  data.address.data.city_with_type: city
+  data.address.data.city_district_with_type: city_district
+  data.address.data.settlement_with_type: settlement
+  data.address.data.timezone: timezone
+  data.address.data.geo_lat: lat
+  data.address.data.geo_lon: lon
