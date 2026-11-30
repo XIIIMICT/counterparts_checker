@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     pool = AccountPool(accounts_from_settings(settings.accounts), _client_factory)
     print("Accounts: " + ", ".join(pool.names))
-    # cache sits next to the first input file (or in data/ for the default run)
+    # cache sits next to the first input file, or in the project root for the default run
     cache_path = (paths[0] if args.file else DATA_DIR).parent / "cache.sqlite"
     with QueryCache(cache_path) as db_cache:
         asyncio.run(_run(paths, args.out, pool, db_cache, settings))

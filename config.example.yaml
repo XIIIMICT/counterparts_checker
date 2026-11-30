@@ -29,7 +29,7 @@ sheets:
 # порядок ключей. Значения пишутся как обычный текст, без преобразований.
 # Служебные колонки (query_type, query_value, is_inn_valid, is_kpp_valid,
 # found_by_inn, found_by_ogrn, inn_ogrn_match, kpp_match) добавляются кодом
-# автоматически после этих полей и в fields задавать нельзя.
+# перед полями из fields (сразу после raw_*); в fields их задавать нельзя.
 # dadata_id — просто имя для data.hid, который возвращает DaData.
 fields:
   data.name.short_with_opf: shortname

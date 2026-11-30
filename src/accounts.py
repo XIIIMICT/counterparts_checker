@@ -4,7 +4,8 @@ DaData accounts and switching between them.
 Accounts come from `config.yaml` (parsed by settings.py). They are tried in
 order; on a 401/402/403 response the current one is marked exhausted, the next
 usable one is taken and the same value is retried. When all accounts are
-exhausted the run stops instead of hammering the API.
+exhausted, the value gets an `error` row and the run continues with the next
+value instead of hammering the API.
 """
 
 from collections.abc import Sequence
