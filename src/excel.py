@@ -262,7 +262,7 @@ def _write_to(path: Path, sheets: dict[str, pd.DataFrame], *, overwrite: bool = 
 
 def write_sheets(path: Path, sheets: dict[str, pd.DataFrame], *, overwrite: bool = False) -> Path:
     """
-    Rewrite sheets in the file; on PermissionError write to a copy instead.
+    Rewrite sheets in the file; when the target cannot be opened, write to a copy.
 
     `overwrite=True` recreates the file (a non-xlsx source has no sheets to
     preserve, and an existing <stem>.xlsx must be replaced, not merged).
@@ -276,7 +276,9 @@ def write_sheets(path: Path, sheets: dict[str, pd.DataFrame], *, overwrite: bool
                 with contextlib.suppress(OSError):
                     shutil.copy2(path, candidate)
             _write_to(candidate, sheets, overwrite=overwrite or candidate != path)
-        except PermissionError:
+        except PermissionError, IsADirectoryError:
+            # Windows reports a locked/directory target as PermissionError,
+            # POSIX as IsADirectoryError — both mean "try the next copy".
             continue
         return candidate
     raise PermissionError("Cannot write " + str(path) + " or any of its copies")

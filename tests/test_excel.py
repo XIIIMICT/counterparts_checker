@@ -339,7 +339,7 @@ def test_write_sheets_returns_written_path(tmp_path):
 
 def test_write_sheets_falls_back_to_copy_when_locked(tmp_path):
     path = tmp_path / "out.xlsx"
-    path.mkdir()  # a directory: openpyxl raises PermissionError on Windows
+    path.mkdir()  # a directory: PermissionError on Windows, IsADirectoryError on POSIX
     result = write_sheets(path, {"raw": pd.DataFrame({"inn": ["111"]})})
     copy = tmp_path / "out — копия.xlsx"
     assert result == copy
