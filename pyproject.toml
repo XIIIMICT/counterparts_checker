@@ -3,7 +3,7 @@ name = "counterparts_checker"
 version = "0.1.0"
 requires-python = "==3.15.*"
 dependencies = [
-    "httpx2>=2.16.0",
+    "httpx2>=2.18.0",
     "openpyxl>=3.1.5",
     "python-calamine>=0.10.0",
     "pandas>=3.1.1",
